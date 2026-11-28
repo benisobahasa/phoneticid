@@ -60,4 +60,4 @@ pip install -e ".[ssl]"        # torch + transformers for XLS-R embeddings / CTC
 
 ## License
 
-MIT (change before release if you prefer another licence).
+MIT.
