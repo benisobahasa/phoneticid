@@ -1,14 +1,14 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "phoneticid"
-version = "0.1.0"
+version = "0.2.0"
 description = "Cross-lingual voice identity integrity: language-normalised phonetic speaker profiles, transfer-based consistency, per-speaker reliability and calibrated likelihood ratios."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
 dependencies = [
   "numpy>=1.24",
   "scipy>=1.10",
@@ -20,6 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 ssl = ["torch>=2.1", "transformers>=4.40"]
+aasist = ["torch>=2.1"]
 baselines = ["speechbrain>=1.0"]
 clones = ["coqui-tts"]
 dev = ["pytest>=7", "ruff>=0.4"]

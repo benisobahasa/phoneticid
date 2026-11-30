@@ -6,7 +6,6 @@ from dataclasses import dataclass
 import numpy as np
 
 from .norms import LanguageNorm
-from .types import SegmentSet
 
 
 @dataclass

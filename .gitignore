@@ -2,6 +2,7 @@
 __pycache__/
 *.egg-info/
 .pytest_cache/
+.ruff_cache/
 cache/
 results/
 data/
@@ -9,4 +10,5 @@ data/
 *.flac
 *.mp3
 *.npz
+*.joblib
 .DS_Store

@@ -4,6 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from .audio import load_audio, segment_acoustic_features
+from .language_id import assign_segment_languages
 from .types import SegmentSet
 
 
@@ -33,15 +34,18 @@ class SSLEmbedder:
 
 def build_segment_set(path, utt_id: str, speaker_id: str, language: str, session_id: str, label: str,
                       aligner, embedder, min_dur: float = 0.03, meta: dict | None = None,
-                      sr: int = 16000) -> SegmentSet:
+                      sr: int = 16000, lid=None) -> SegmentSet:
     y, sr = load_audio(path, sr)
     intervals = [iv for iv in aligner(utt_id, y, sr) if (iv.end - iv.start) >= min_dur]
     ctx = embedder.prepare(y, sr)
     X = (np.stack([embedder.embed(ctx, iv.start, iv.end) for iv in intervals]).astype(np.float32)
          if intervals else np.zeros((0, 1), np.float32))
+    starts = np.array([iv.start for iv in intervals], dtype=np.float32)
+    ends = np.array([iv.end for iv in intervals], dtype=np.float32)
+    seg_lang = (assign_segment_languages(starts, ends, lid.windows(y, sr), language)
+                if (lid is not None and intervals) else None)
     return SegmentSet(
         utt_id=utt_id, speaker_id=speaker_id, language=language, session_id=session_id, label=label,
-        X=X, start=np.array([iv.start for iv in intervals], dtype=np.float32),
-        end=np.array([iv.end for iv in intervals], dtype=np.float32),
-        phones=[iv.phone for iv in intervals], meta=meta or {},
+        X=X, start=starts, end=ends, phones=[iv.phone for iv in intervals], seg_lang=seg_lang,
+        meta=meta or {},
     )

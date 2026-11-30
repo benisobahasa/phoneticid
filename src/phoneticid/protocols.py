@@ -67,15 +67,20 @@ def build_trials(rows, enroll_lang: str, test_lang: str, speakers, n_nontarget: 
         if r["label"] == "spoof" and r["language"] == test_lang:
             spf.setdefault(s, []).append(r["utt_id"])
     trials = []
+    same = enroll_lang == test_lang
     elig = sorted(s for s in spk if s in enr and s in tst)
     for s in elig:
-        e = sorted(enr[s])[:max_enroll_utts]
-        for u in tst[s]:
+        n_e = max(1, min(max_enroll_utts, len(enr[s]) // 2)) if same else min(max_enroll_utts, len(enr[s]))
+        e = sorted(enr[s])[:n_e]
+        tests = [u for u in tst[s] if u not in set(e)]
+        if not tests:
+            continue
+        for u in tests:
             trials.append(Trial("target", s, e, u))
         for u in spf.get(s, []):
             trials.append(Trial("spoof", s, e, u))
         others = [o for o in elig if o != s]
-        for u in tst[s]:
+        for u in tests:
             for o in rng.choice(others, size=min(n_nontarget, len(others)), replace=False):
                 # impostor: speaker o's genuine test-language utterance claims identity s
                 trials.append(Trial("nontarget", s, e, str(rng.choice(tst[o]))))

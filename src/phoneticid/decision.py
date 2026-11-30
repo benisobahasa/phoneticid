@@ -10,6 +10,7 @@ from .articulatory import hierarchy
 from .calibration import LRCalibrator
 from .norms import LanguageNorm
 from .profile import build_profile, identity_distance2
+from .pvp_baseline import PhonemeProfileBaseline
 from .reliability import ReliabilityModel
 from .transfer import TransferModel
 from .types import SegmentSet
@@ -25,6 +26,7 @@ class PipelineConfig:
     reliability_segments: int = 200
     min_reliability: float = 0.15  # below this the system abstains
     llr_threshold: float = 1.0     # |ln LR| needed for a firm verdict
+    fit_pvp: bool = True           # also fit the phoneme-profile baselines (pvp_style, phoneme_offset)
     seed: int = 0
 
 
@@ -56,6 +58,7 @@ class IntegrityPipeline:
         self.reliability: ReliabilityModel | None = None
         self.cal_identity: LRCalibrator | None = None
         self.cal_synth: LRCalibrator | None = None
+        self.pvp: dict = {}
         self._cache: dict = {}
 
     # --------------------------------------------------------------- fit
@@ -64,6 +67,11 @@ class IntegrityPipeline:
         c = self.cfg
         bg = [s for s in bg_sets if s.label == "bonafide" and len(s)]
         self.norm = LanguageNorm(c.n_components, c.shrink_k, seed=c.seed).fit(bg)
+        if c.fit_pvp:
+            self.pvp = {
+                "pvp_style": PhonemeProfileBaseline(False, c.n_components, seed=c.seed).fit(bg),
+                "phoneme_offset": PhonemeProfileBaseline(True, c.n_components, seed=c.seed).fit(bg),
+            }
         groups: dict = {}
         for s in bg:
             groups.setdefault((s.speaker_id, s.language), []).append(s)
@@ -101,8 +109,14 @@ class IntegrityPipeline:
         d_id = identity_distance2(va, vb)
         tm = self.transfer.get((la, lb))
         z_tr = tm.zscore(va, vb) if tm is not None else float("nan")
+        pvp = {}
+        for name, b in self.pvp.items():
+            key = (name,) + tuple(e.utt_id for e in enroll)
+            if key not in self._cache:
+                self._cache[key] = b.enroll(enroll)
+            pvp[name] = b.score(self._cache[key], test)
         return {
-            "z_transfer": z_tr, "d_identity": d_id,
+            **pvp, "z_transfer": z_tr, "d_identity": d_id,
             "cos_baseline": _cos(_mean_embedding(enroll), _mean_embedding([test])),
             "reliability": self._reliability(enroll), "has_transfer": tm is not None,
             "pair": (la, lb),
@@ -183,3 +197,18 @@ class IntegrityPipeline:
     @staticmethod
     def load(path) -> "IntegrityPipeline":
         return joblib.load(path)
+
+
+def decision_to_dict(d: "Decision") -> dict:
+    """JSON-friendly view of a Decision."""
+    def clean(x):
+        if isinstance(x, dict):
+            return {str(k): clean(v) for k, v in x.items()}
+        if isinstance(x, (list, tuple)):
+            return [clean(v) for v in x]
+        if isinstance(x, (np.floating, np.integer, np.bool_)):
+            return x.item()
+        return x
+    return clean({"verdict": d.verdict, "llr_identity": d.llr_identity, "llr_synthetic": d.llr_synthetic,
+                  "reliability": d.reliability, "features": d.features, "top_classes": d.top_classes,
+                  "suspicious_segments": d.suspicious_segments, "notes": d.notes})

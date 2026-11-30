@@ -78,7 +78,8 @@ def test_pipeline_end_to_end_plumbing():
     fused = res["systems"]["fused"]
     assert fused["synthetic"]["eer"] < 0.15           # plumbing only: toy data encodes the hypothesis
     assert fused["identity"]["eer"] < 0.45
-    assert set(res["systems"]) == {"baseline_cosine", "profile_no_transfer", "profile_transfer", "fused"}
+    assert set(res["systems"]) == {"baseline_cosine", "profile_no_transfer", "profile_transfer", "pvp_style",
+                                   "phoneme_offset", "fused"}
 
 
 def test_verify_returns_explanations_and_abstains_on_low_reliability():
