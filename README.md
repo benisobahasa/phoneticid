@@ -64,4 +64,4 @@ Details and the G0 recipe: `docs/BASELINES.md`.  Protocol and go/no-go gates: `d
 
 ## License
 
-MIT (change before release if you prefer another licence).
+MIT. See [LICENSE](LICENSE).
